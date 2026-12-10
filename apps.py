@@ -179,3 +179,9 @@ placeholder_values = {"", "your_gemini_api_key_here", "your_groq_api_key_here"}
 if ((not gemini_key or gemini_key.strip().lower() in placeholder_values)
         and (not groq_key or groq_key.strip().lower() in placeholder_values)):
     st.warning("AI provider keys are not configured. Add a real GEMINI_API_KEY or GROQ_API_KEY to `.env` or Streamlit secrets.")
+
+st.markdown("---")
+st.markdown(
+    "<p style='text-align: center; color: gray;'>Built by <b>Dhruv Sehra</b> • AI/ML Developer</p>",
+    unsafe_allow_html=True,
+)
