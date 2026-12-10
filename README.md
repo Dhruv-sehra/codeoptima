@@ -16,7 +16,7 @@
 
 <img src="https://img.shields.io/badge/Streamlit-1.56-FF4B4B?style=for-the-badge&logo=streamlit&logoColor=white">
 
-<img src="https://img.shields.io/badge/Groq-Llama--3.3--70B-00A67E?style=for-the-badge">
+<img src="https://img.shields.io/badge/AI-Gemini%20%7C%20Groq-00A67E?style=for-the-badge">
 
 <img src="https://img.shields.io/badge/License-MIT-yellow?style=for-the-badge">
 
@@ -30,14 +30,14 @@
 
 **CodeOptima** is an AI-powered Python code quality analysis platform that combines traditional static analysis with modern LLM-powered code optimization.
 
-The application analyzes Python code using Abstract Syntax Trees (AST), detects security vulnerabilities, evaluates code complexity, enforces best practices, calculates an overall quality score, and provides both rule-based fixes and AI-assisted refactoring using **Groq's Llama-3.3-70B-Versatile** model.
+The application analyzes Python code using Abstract Syntax Trees (AST), detects security vulnerabilities, evaluates code complexity, enforces best practices, calculates an overall quality score, and provides both rule-based fixes and AI-assisted refactoring using **Gemini or Groq** models.
 
 Whether you're learning Python, reviewing code, or improving production code quality, CodeOptima provides actionable insights with side-by-side comparisons and detailed explanations.
 
 ---
 ## 🚀 Highlights
 
-- 🧠 AI-powered refactoring using **Groq Llama-3.3-70B-Versatile**
+- 🧠 AI-powered refactoring using **Gemini or Groq** models
 - 🔍 AST-based static code analysis
 - 📊 Weighted code quality scoring (Security, Performance, Best Practices, Complexity)
 - 🛡️ Security and performance issue detection
@@ -56,7 +56,7 @@ Whether you're learning Python, reviewing code, or improving production code qua
 
 ### 🧠 AI-Powered Refactoring
 
-- Powered by **Groq Llama-3.3-70B-Versatile**
+- Powered by **Gemini or Groq** with automatic fallback
 - Generates optimized Python code
 - Explains every improvement
 - Side-by-side code comparison
@@ -266,7 +266,7 @@ G --> H{Choose Optimization}
 
 H -->|Rule-Based| I[Auto Fix]
 
-H -->|AI| J[Groq Llama 3.3 70B]
+H -->|AI| J[Gemini / Groq]
 
 I --> K[Improved Code]
 
@@ -390,7 +390,7 @@ Uses deterministic rules to improve code quality.
 
 ### AI Refactoring
 
-Uses **Groq Llama-3.3-70B-Versatile** to intelligently refactor code while explaining every improvement.
+Uses **Gemini or Groq** to intelligently refactor code while explaining every improvement.
 
 ---
 
@@ -421,7 +421,7 @@ Download the optimized Python code as a `.py` file.
 | **Language** | Python 3.11 |
 | **Frontend** | Streamlit |
 | **Static Analysis** | Python AST |
-| **AI Model** | Groq Llama-3.3-70B-Versatile |
+| **AI Model** | Gemini / Groq (Qwen or GPT-OSS) |
 | **Data Processing** | Pandas |
 | **Code Transformation** | astunparse |
 | **Configuration** | python-dotenv |

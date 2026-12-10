@@ -118,7 +118,7 @@ if st.button("Run Full Analysis Pipeline", type="primary"):
         else:
             st.success("No structural issues identified by the Static Engine.")
 
-    # PHASE 4: AI SUGGESTION ENGINE (Groq Llama 3)
+    # PHASE 4: AI SUGGESTION ENGINE (Gemini / Groq fallback)
     @st.fragment
     def optimization_fragment():
         choice = st.radio(

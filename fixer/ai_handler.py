@@ -49,11 +49,7 @@ class GroqAPIHandler:
         configured = os.getenv("GROQ_MODELS", "")
         self.models = [m.strip() for m in configured.split(",") if m.strip()] 
         if not self.models:
-            try:
-                available = self.client.models.list().data
-                self.models = [item.id for item in available]
-            except Exception:
-                self.models = []
+            self.models = ["qwen/qwen3-32b", "openai/gpt-oss-120b"]
 
     def is_available(self) -> bool:
         return self.available
@@ -233,7 +229,7 @@ CONS_OF_OLD:
 
 
 class GeminiAPIHandler:
-    """Google Gemini integration with automatic model rotation."""
+    """Gemini API integration with automatic model rotation."""
 
     def __init__(self):
         self.api_key = os.getenv("GEMINI_API_KEY", "")
