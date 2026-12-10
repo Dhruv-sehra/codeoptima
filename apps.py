@@ -39,7 +39,7 @@ st.set_page_config(page_title="CodeOptima", page_icon="🚀", layout="wide")
 st.title("🚀 CodeOptima: Intelligent Python Analysis System")
 
 # Initialize engines
-# @st.cache_resource
+@st.cache_resource
 def load_engines():
     return StaticRuleEngine(), ComplexityAnalyzer(), CodeScoringSystem(), AutoFixer()
 
