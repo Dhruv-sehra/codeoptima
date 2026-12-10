@@ -7,7 +7,7 @@ import difflib
 import time
 
 # Relative import: ai_handler.py is in the same directory (fixer/)
-from .ai_handler import groq_handler
+from .ai_handler import UnifiedAIHandler
 
 # Import from sibling folders (assuming analyzer is at code/analyzer)
 from analyzer.static_rules import Issue, Category, Severity
@@ -34,11 +34,12 @@ class AutoFixer:
     """Main class that automatically fixes code issues with AI integration"""
     
     def __init__(self):
-        self.ai_handler = groq_handler   
+        self.ai_handler = UnifiedAIHandler()
         self.fix_rules = self._register_fix_rules()
         self.llm_stats = {
+            "gemini": {"calls": 0, "success": 0, "tokens": 0, "latency": 0},
             "groq": {"calls": 0, "success": 0, "tokens": 0, "latency": 0},
-            "rule_based": {"calls": 0, "success": 0, "tokens": 0, "latency": 0}
+            "rule_based": {"calls": 0, "success": 0, "tokens": 0, "latency": 0},
         }
     
     def _register_fix_rules(self) -> Dict[str, callable]:
@@ -56,52 +57,77 @@ class AutoFixer:
             "STYLE002": self._fix_print_statement,
         }
     
-    def fix_code_with_ai(self, code: str, issues: List[Issue], 
-                         provider: str = "grok") -> Tuple[str, List[CodeFix], Dict]:
-        """
-        Always call Groq to optimize code.
-        """
-        # Build description – demand real optimization
+    def fix_code_with_ai(self, code: str, issues: List[Issue],
+                         provider: str = "AI") -> Tuple[str, List[CodeFix], Dict]:
+        """Optimize code using Gemini or Groq with automatic fallback."""
         if issues:
             issue_desc = self._build_issue_description(issues)
         else:
             issue_desc = "No syntax errors, but the code is very inefficient. Please rewrite for maximum speed."
-        
+
         issue_desc += "\n\nCRITICAL: Do NOT just add comments or change print to logging. Improve algorithms."
-        
-        # Call groq
-        ai_result = self.ai_handler.fix_code(code, issue_desc)
-        
+
+        preferred_provider = None if provider.lower() in ("ai", "automatic", "all") else provider
+        ai_result = self.ai_handler.fix_code(code, issue_desc, preferred_provider)
+
         if ai_result.success:
             fixed_code = ai_result.fixed_code
-            # If AI returned the same code or only trivial changes, try one more time
+
+            try:
+                ast.parse(fixed_code)
+            except SyntaxError:
+                aggressive_desc = (
+                    "The previous result was invalid Python. Rewrite the following code as valid, "
+                    "optimized Python only. Preserve behavior and do not use Markdown fences."
+                )
+                retry_result = self.ai_handler.fix_code(code, aggressive_desc, preferred_provider)
+                if retry_result.success:
+                    ai_result = retry_result
+                    fixed_code = retry_result.fixed_code
+
             if fixed_code.strip() == code.strip() or "logging" in fixed_code:
-                aggressive_desc = "You did not optimize. Rewrite using Sieve of Eratosthenes for primes and remove the triple loop. Return only the new code."
-                ai_result = self.ai_handler.fix_code(code, aggressive_desc)
-                if ai_result.success and ai_result.fixed_code.strip() != code.strip():
-                    fixed_code = ai_result.fixed_code
-            
+                aggressive_desc = (
+                    "You did not optimize. Rewrite using a more efficient algorithm, remove "
+                    "triple/nested loops where possible, and return valid Python only."
+                )
+                retry_result = self.ai_handler.fix_code(code, aggressive_desc, preferred_provider)
+                if retry_result.success and retry_result.fixed_code.strip() != code.strip():
+                    ai_result = retry_result
+                    fixed_code = retry_result.fixed_code
+
+            try:
+                ast.parse(fixed_code)
+            except SyntaxError as exc:
+                fixed_code, fixes = self._apply_rule_based_fixes(code, issues)
+                return fixed_code, fixes, {
+                    "provider": "rule_based",
+                    "explanation": "AI generated invalid Python, so rule-based fixes were used.",
+                    "error": str(exc),
+                    "pros": [],
+                    "cons_of_old": [issue.title for issue in issues] if issues else [],
+                }
+
             fixes = self._generate_ai_fixes(code, fixed_code, issues, ai_result)
-            self._update_llm_stats("groq", ai_result)
+            stats_provider = ai_result.provider.split("(", 1)[0].strip().lower()
+            self._update_llm_stats(stats_provider, ai_result)
             return fixed_code, fixes, {
-                "provider": provider,
+                "provider": ai_result.provider,
                 "explanation": ai_result.explanation,
                 "pros": ai_result.pros,
                 "cons_of_old": ai_result.cons_of_old,
                 "confidence": ai_result.confidence,
                 "latency": ai_result.latency,
-                "tokens_used": ai_result.tokens_used
+                "tokens_used": ai_result.tokens_used,
             }
-        else:
-            # Fallback to rule‑based fixes
-            fixed_code, fixes = self._apply_rule_based_fixes(code, issues)
-            return fixed_code, fixes, {
-                "provider": "rule_based",
-                "explanation": "AI unavailable – using basic fixes",
-                "error": ai_result.error,
-                "pros": [],
-                "cons_of_old": ["Original code is slow, but AI could not optimize"]
-            }
+
+        fixed_code, fixes = self._apply_rule_based_fixes(code, issues)
+        return fixed_code, fixes, {
+            "provider": "rule_based",
+            "explanation": "All AI providers failed – using rule-based fixes",
+            "error": ai_result.error,
+            "pros": [],
+            "cons_of_old": [issue.title for issue in issues] if issues else ["Original code is inefficient"],
+        }
     
     def _build_issue_description(self, issues: List[Issue]) -> str:
         """Build detailed description of issues for AI"""
@@ -198,12 +224,14 @@ class AutoFixer:
         return applied_fixes
     
     def _update_llm_stats(self, provider: str, result: Optional[Any]):
-        if provider in self.llm_stats:
-            self.llm_stats[provider]["calls"] += 1
-            if result and hasattr(result, 'success') and result.success:
-                self.llm_stats[provider]["success"] += 1
-                self.llm_stats[provider]["tokens"] += getattr(result, 'tokens_used', 0)
-                self.llm_stats[provider]["latency"] += getattr(result, 'latency', 0)
+        if provider not in self.llm_stats:
+            self.llm_stats[provider] = {"calls": 0, "success": 0, "tokens": 0, "latency": 0}
+
+        self.llm_stats[provider]["calls"] += 1
+        if result and hasattr(result, 'success') and result.success:
+            self.llm_stats[provider]["success"] += 1
+            self.llm_stats[provider]["tokens"] += getattr(result, 'tokens_used', 0)
+            self.llm_stats[provider]["latency"] += getattr(result, 'latency', 0)
     
     # ========== Rule implementations (keep as they were) ==========
     def _fix_hardcoded_password(self, line: str, issue: Issue) -> Tuple[str, bool, str]:

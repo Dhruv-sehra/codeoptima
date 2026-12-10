@@ -6,6 +6,22 @@ from dotenv import load_dotenv
 
 load_dotenv()
 
+# Load provider credentials from environment variables or Streamlit secrets.
+provider_keys = (
+    "GROQ_API_KEY",
+    "GEMINI_API_KEY",
+    "GROQ_MODELS",
+    "AI_PROVIDER_ORDER",
+)
+for secret_name in provider_keys:
+    if not os.getenv(secret_name):
+        try:
+            secret_value = st.secrets[secret_name]
+            if secret_value:
+                os.environ[secret_name] = str(secret_value)
+        except Exception:
+            pass
+
 GROQ_API_KEY = os.getenv("GROQ_API_KEY")
 
 if not GROQ_API_KEY:
@@ -23,7 +39,7 @@ st.set_page_config(page_title="CodeOptima", page_icon="🚀", layout="wide")
 st.title("🚀 CodeOptima: Intelligent Python Analysis System")
 
 # Initialize engines
-@st.cache_resource
+# @st.cache_resource
 def load_engines():
     return StaticRuleEngine(), ComplexityAnalyzer(), CodeScoringSystem(), AutoFixer()
 
@@ -38,7 +54,7 @@ input_method = st.radio("Choose input method:", ["Paste Code", "Upload .py File"
 
 user_code = ""
 if input_method == "Paste Code":
-    user_code = st.text_area("Paste Python/ML code (Max 500 lines):", height=250)
+    user_code = st.text_area("Paste Python/ML code (Max 300 lines):", height=250)
 else:
     uploaded_file = st.file_uploader("Upload a Python file", type=["py"])
     if uploaded_file is not None:
@@ -48,7 +64,7 @@ else:
 if st.button("Run Full Analysis Pipeline", type="primary"):
     # Line limit check
     lines = user_code.split('\n')
-    if len(lines) > 500:
+    if len(lines) > 300:
         st.error("❌ Limit Exceeded: CodeOptima is optimized for scripts under 300 lines.")
         st.stop()
 
@@ -110,8 +126,8 @@ if st.button("Run Full Analysis Pipeline", type="primary"):
         ["Rule-Based Fixes Only","AI Optimization"]
         )
         if choice == "AI Optimization" :
-            with st.spinner("Engaging Groq AI for Deep Logic Optimization..."):
-                fixed_code, applied_fixes, ai_details = auto_fixer.fix_code_with_ai(user_code, issues, provider="Groq")
+            with st.spinner("Engaging LLMs for Deep Logic Optimization..."):
+                fixed_code, applied_fixes, ai_details = auto_fixer.fix_code_with_ai(user_code, issues, provider="AI")
                 st.badge(f"AI DEBUG: Success using {ai_details.get('provider')}") 
 
                 if ai_details.get("error"):
@@ -156,3 +172,10 @@ if st.button("Run Full Analysis Pipeline", type="primary"):
                     st.markdown(f"- {con}")
 
     optimization_fragment()
+
+gemini_key = os.getenv("GEMINI_API_KEY")
+groq_key = os.getenv("GROQ_API_KEY")
+placeholder_values = {"", "your_gemini_api_key_here", "your_groq_api_key_here"}
+if ((not gemini_key or gemini_key.strip().lower() in placeholder_values)
+        and (not groq_key or groq_key.strip().lower() in placeholder_values)):
+    st.warning("AI provider keys are not configured. Add a real GEMINI_API_KEY or GROQ_API_KEY to `.env` or Streamlit secrets.")
